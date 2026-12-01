@@ -10,14 +10,29 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ia_service:
+    build: ../ia_service
+    container_name: sante_ia
+    ports:
+      - "8001:8001"
 
   backend:
     build: ./platform
     container_name: sante_backend
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
+      ia_service:
+        condition: service_healthy
     environment:
       DB_HOST: mysql
+      IA_SERVICE_URL: http://ia_service:8001
     ports:
       - "8082:8082"
 
@@ -28,12 +43,6 @@ services:
       - backend
     ports:
       - "4200:80"
-
-  ia_service:
-    build: ../ia_service
-    container_name: sante_ia
-    ports:
-      - "8001:8001"
 
 volumes:
   mysql_data:
