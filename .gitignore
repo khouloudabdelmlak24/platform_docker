@@ -1,7 +1,8 @@
-# On ignore tout par défaut
+# On ignore tout par defaut (donc aussi le fichier .env qui contient les secrets)
 *
 
 # Sauf les fichiers du projet Docker qu'on veut suivre
 !.gitignore
 !docker-compose.yml
 !README.md
+!.env.example
