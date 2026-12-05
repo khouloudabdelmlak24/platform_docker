@@ -38,7 +38,8 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: mysql
-      DB_PASSWORD: "${DB_PASSWORD}"
+      DB_USERNAME: "${DB_APP_USER:?DB_APP_USER manquant, voir .env.example}"
+      DB_PASSWORD: "${DB_APP_PASSWORD:?DB_APP_PASSWORD manquant, voir .env.example}"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET manquant, voir .env.example}"
       JWT_EXPIRATION: "${JWT_EXPIRATION:-900000}"
       IA_SERVICE_URL: http://ia-service:8001
