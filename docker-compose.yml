@@ -44,6 +44,7 @@ services:
       JWT_EXPIRATION: "${JWT_EXPIRATION:-900000}"
       IA_SERVICE_URL: http://ia-service:8001
       SPRING_PROFILES_ACTIVE: prod
+      APP_CORS_ALLOWED_ORIGINS: "http://localhost:4200,https://localhost:4443"
       IA_SERVICE_API_KEY: "${IA_API_KEY:?IA_API_KEY manquant, voir .env.example}"
     ports:
       - "127.0.0.1:8082:8082"
@@ -55,6 +56,9 @@ services:
       - backend
     ports:
       - "4200:80"
+      - "4443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
 
 volumes:
   mysql_data:
