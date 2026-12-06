@@ -24,10 +24,10 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 | A1 | Connexion administrateur, médecin, patient | Chaque rôle arrive sur son tableau de bord | Trois tableaux de bord affichés (captures) | ✅ |
 | A2 | Création d'un compte patient | Compte créé | Déclaré réalisé | ✅ |
 | A3 | Mauvais mot de passe | 401 ; échec tracé dans l'audit | Entrée `LOGIN_FAILED` « échec 1 sur 5 » visible dans le journal | ✅ |
-| A4 | Accès sans jeton à une route admin | 401 | | ⏳ (script R3) |
-| A5 | Patient sur une route admin | 403 | | ⏳ (script R4) |
-| A6 | Rotation du refresh token : ancien jeton rejoué | 200 puis 401 | Validé lors du Sprint 5 (tests PowerShell A à F) ; à rejouer | ⏳ (script R6) |
-| A7 | Verrouillage après 6 échecs consécutifs | 423 | Mécanisme couvert par 6 tests unitaires ; essai de bout en bout à rejouer | ⏳ (script R8) |
+| A4 | Accès sans jeton à une route admin | 401 | 401 (script R3) | ✅ |
+| A5 | Patient sur une route admin | 403 | 403 (script R4) | ✅ |
+| A6 | Rotation du refresh token : ancien jeton rejoué | 200 puis 401 | 200 puis 401 (script R6a et R6b) | ✅ |
+| A7 | Verrouillage après 6 échecs consécutifs | 423 | 423 (script R8) ; mécanisme aussi couvert par 6 tests unitaires | ✅ |
 | A8 | Limitation de débit (100 requêtes rapprochées) | 401 puis 429 | 20 réponses 401, puis 80 réponses 429 | ✅ |
 
 ## 3. Fonctionnalités métier
@@ -46,10 +46,10 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 | Réf. | Suite | Résultat attendu | Résultat obtenu | Statut |
 |---|---|---|---|---|
-| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 48 tests, 0 échec | 40 tests validés avant les corrections N1 et N7 ; 48 attendus avec `LifestyleMapperTest` | ✅ pour 40, ⏳ pour 48 |
-| T2 | Service IA : `python -m pytest tests -v` | 10 tests | | ⏳ |
-| T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | | ⏳ |
-| T4 | Script de recette PowerShell (R1 à R8) | 100 % `[OK]` | | ⏳ |
+| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 48 tests, 0 échec | 40 tests validés en local avant les corrections N1 et N7 ; CI vert après ajout de `LifestyleMapperTest` (48 attendus, nombre à lire dans le journal du CI) | ✅ (nombre exact ⏳) |
+| T2 | Service IA : `python -m pytest tests -v` | 10 tests | `10 passed, 1 warning in 32.98s` | ✅ |
+| T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | `platform` : CI backend vert pour les commits `da6fd96` et `2f030e4` ; `platform_frontend` : à confirmer | ✅ backend, ⏳ frontend |
+| T4 | Script de recette PowerShell (R1 à R8) | 100 % `[OK]` | 15 vérifications `[OK]` : connexion, mauvais mot de passe, sans jeton, rôle interdit, rotation du refresh token, six en-têtes de sécurité, verrouillage de compte | ✅ |
 
 ## 5. Anomalies constatées pendant la recette
 
