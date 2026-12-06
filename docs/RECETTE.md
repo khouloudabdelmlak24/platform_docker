@@ -15,7 +15,7 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 | I3 | Connexion via Nginx (`/api/auth/login`) | 200 | 200 | ✅ |
 | I4 | Connexion HTTPS depuis le navigateur | Pas d'erreur CORS ni CSP | Après correction (voir section 5), connexion et appels `/api` en 200 | ✅ |
 | I5 | Redémarrage complet (`docker compose restart`) | Les 4 conteneurs repartent | `sante_mysql` et `sante_ia` en `healthy`, `sante_backend` et `sante_frontend` en `Up` | ✅ |
-| I6 | Données conservées après redémarrage | Profil et risque du patient toujours affichés | | ⏳ |
+| I6 | Données conservées après redémarrage | Profil et risque du patient toujours affichés | Après le redémarrage complet : profil, 9 mesures datant de septembre à décembre, et risque de Sami (71 %) toujours affichés (tableau de bord et PDF) | ✅ |
 
 ## 2. Authentification et contrôle d'accès
 
@@ -34,21 +34,21 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 | Réf. | Scénario | Résultat attendu | Résultat obtenu | Statut |
 |---|---|---|---|---|
-| F1 | Patient : niveau de risque | Pourcentage, niveau et facteurs affichés | 84 %, « Risque élevé » (avant correction N7) ; 71 %, « Risque élevé » après correction | ✅ (voir anomalie N2) |
+| F1 | Patient : niveau de risque | Pourcentage, niveau et facteurs affichés | 84 %, « Risque élevé » (avant correction N7) ; 71 %, « Risque élevé » après correction. Facteurs en faveur : âge, pression pulsée ; facteurs défavorables : tension systolique, activité physique, IMC (la glycémie n'apparaît plus parmi les facteurs favorables) | ✅ |
 | F2 | Patient : rapport PDF | PDF téléchargé avec profil, risque, mesures, mode de vie, conseils | PDF généré (2 pages), conseils cohérents avec le risque après correction N1 | ✅ |
 | F3 | Médecin : centre d'alertes | Alertes critiques et avertissements, bouton Acquitter | 11 alertes à traiter, dont au moins une critique | ✅ |
-| F4 | Médecin : rapport PDF d'un patient | Bouton PDF présent et téléchargement | Bouton présent ; téléchargement à confirmer | ⏳ |
+| F4 | Médecin : rapport PDF d'un patient | Bouton PDF présent et téléchargement | Rapport téléchargé depuis le compte médecin et ouvert (confirmé) ; l'export est tracé dans l'audit (`EXPORT_REPORT`) | ✅ |
 | F5 | Administrateur : statistiques | Utilisateurs, médecins, patients | 7 utilisateurs, 1 médecin, 5 patients | ✅ |
 | F6 | Administrateur : journal d'audit | Entrées `LOGIN`, `LOGOUT`, `LOGIN_FAILED` | 221 entrées ; actions visibles | ✅ |
-| F7 | Administrateur : filtres (action, période) avec pastilles | Tableau filtré, pastilles, compteur | Bouton « Filtres » et appels `stats`, `actions`, `audit-logs` en 200 ; capture avec pastilles à ajouter | ⏳ |
+| F7 | Administrateur : filtres du journal (action, utilisateur, période) | Tableau filtré, compteur de résultats | Action `EXPORT_REPORT` + période 30/11 → 06/12 : tableau filtré, 13 entrées (validé avec la première version à panneau). Version finale : barre de filtres toujours visible (liste d'actions, recherche d'utilisateur, périodes Tout / Aujourd'hui / 7 jours / 30 jours, raccourci « Échecs de connexion », Réinitialiser), validée | ✅ |
 
 ## 4. Tests automatiques
 
 | Réf. | Suite | Résultat attendu | Résultat obtenu | Statut |
 |---|---|---|---|---|
-| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 48 tests, 0 échec | 40 tests validés en local avant les corrections N1 et N7 ; CI vert après ajout de `LifestyleMapperTest` (48 attendus, nombre à lire dans le journal du CI) | ✅ (nombre exact ⏳) |
+| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 48 tests, 0 échec | 40 tests validés en local avant les corrections N1 et N7 ; CI backend vert après ajout de `LifestyleMapperTest` (48 tests, confirmé dans le journal du CI) | ✅ |
 | T2 | Service IA : `python -m pytest tests -v` | 10 tests | `10 passed, 1 warning in 32.98s` | ✅ |
-| T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | `platform` : CI backend vert pour les commits `da6fd96` et `2f030e4` ; `platform_frontend` : à confirmer | ✅ backend, ⏳ frontend |
+| T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | `platform` : CI backend vert (`da6fd96`, `2f030e4`) ; `platform_frontend` : CI frontend vert (#5 `7b0e7f9` filtres d'audit, #6 `a5a3e2b` HTTPS) | ✅ |
 | T4 | Script de recette PowerShell (R1 à R8) | 100 % `[OK]` | 15 vérifications `[OK]` : connexion, mauvais mot de passe, sans jeton, rôle interdit, rotation du refresh token, six en-têtes de sécurité, verrouillage de compte | ✅ |
 
 ## 5. Anomalies constatées pendant la recette
@@ -65,6 +65,6 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 ## 6. Conclusion
 
-Les points de sécurité et d'infrastructure sont validés : HTTPS, redirection, en-têtes, point d'entrée unique, limitation de débit, journal d'audit, tests unitaires (40 validés, 48 attendus après les dernières corrections). Les scénarios restant à ⏳ demandent une capture ou une exécution de script, sans changement de code attendu. Les anomalies N1 (conseils périmés dans le PDF) et N7 (mode de vie non transmis au modèle) ont été corrigées. Reste ouverte l'anomalie N2 (explication SHAP de la glycémie), qui relève du jeu de données d'entraînement : elle est documentée comme limite connue et doit être expliquée explicitement avant toute utilisation autre que la démonstration académique.
+Les points de sécurité et d'infrastructure sont validés : HTTPS, redirection, en-têtes, point d'entrée unique, limitation de débit, journal d'audit, 48 tests unitaires backend, 10 tests IA, intégration continue verte sur les dépôts backend et frontend. Tous les scénarios de la recette sont validés. Les anomalies N1 (conseils périmés dans le PDF) et N7 (mode de vie non transmis au modèle) ont été corrigées. Reste ouverte l'anomalie N2 (explication SHAP de la glycémie), qui relève du jeu de données d'entraînement : elle est documentée comme limite connue et doit être expliquée explicitement avant toute utilisation autre que la démonstration académique.
 
 Rappel : le projet est un **prototype académique**. Les seuils, les conseils et le modèle n'ont pas été validés médicalement.

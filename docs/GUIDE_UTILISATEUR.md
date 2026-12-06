@@ -48,16 +48,18 @@ Conseil : relancez la prédiction après de nouvelles mesures importantes ou une
 ## 4. Espace administrateur
 
 - **Statistiques** : nombre d'utilisateurs, de médecins et de patients.
-- **Journal d'activité (audit)** : les actions enregistrées par l'application (connexion `LOGIN`, déconnexion `LOGOUT`, échec de connexion `LOGIN_FAILED`, et les autres actions sensibles) avec la date, l'utilisateur, l'action, la ressource, les détails et l'adresse IP.
-- **Bouton Filtres** : ouvre un panneau avec
-  - **Action** : liste déroulante (par exemple `LOGIN`, `LOGOUT`, `LOGIN_FAILED`) ;
-  - **Utilisateur (email)** : recherche partielle, validée par Entrée ;
-  - **Période** : raccourcis « Aujourd'hui », « 7 jours », « 30 jours », ou dates libres.
+- **Journal d'activité (audit)** : les actions enregistrées par l'application (connexion `LOGIN`, déconnexion `LOGOUT`, échec de connexion `LOGIN_FAILED`, prédiction `PREDICTION_EXECUTED`, rapport PDF `EXPORT_REPORT`, et les autres actions sensibles) avec la date, l'utilisateur, l'action, la ressource, les détails et l'adresse IP.
+- **Barre de filtres** (toujours visible au-dessus du tableau) :
+  - **Action** : liste déroulante (par exemple `LOGIN`, `LOGOUT`, `LOGIN_FAILED`, `EXPORT_REPORT`) ;
+  - **Utilisateur** : recherche partielle par email, validée par Entrée ;
+  - **Période** : **Tout**, **Aujourd'hui**, **7 jours** ou **30 jours** (un second clic sur la période active la retire) ;
+  - **Échecs de connexion** : raccourci qui ne garde que les tentatives de connexion échouées (un second clic le retire) ;
+  - **Réinitialiser** : apparaît dès qu'un filtre est actif et remet le journal complet.
 
-  Les filtres s'appliquent immédiatement. Les filtres actifs apparaissent en **pastilles** sous le bouton : cliquez sur la croix pour en retirer une, ou sur « Tout effacer ». Le panneau se ferme en cliquant ailleurs ou avec la touche Échap.
+  Les filtres s'appliquent immédiatement et peuvent se combiner. Le nombre de résultats s'affiche à droite de la barre.
 - **Pagination** : « Précédent » et « Suivant » sous le tableau (20 entrées par page).
 
-Astuce : filtrer sur l'action `LOGIN_FAILED` permet de repérer des tentatives d'accès suspectes.
+Astuce : le bouton « Échecs de connexion » permet de repérer en un clic des tentatives d'accès suspectes.
 
 ## 5. Questions fréquentes
 
