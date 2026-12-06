@@ -43,9 +43,10 @@ services:
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET manquant, voir .env.example}"
       JWT_EXPIRATION: "${JWT_EXPIRATION:-900000}"
       IA_SERVICE_URL: http://ia-service:8001
+      SPRING_PROFILES_ACTIVE: prod
       IA_SERVICE_API_KEY: "${IA_API_KEY:?IA_API_KEY manquant, voir .env.example}"
     ports:
-      - "8082:8082"
+      - "127.0.0.1:8082:8082"
 
   frontend:
     build: ./frontend
