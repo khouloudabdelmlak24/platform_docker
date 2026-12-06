@@ -1,0 +1,69 @@
+# Compte rendu de recette (Sprint 6)
+
+**Date :** 6 décembre 2026
+**Environnement :** Docker Compose en local, accès via `https://localhost:4443` (Nginx, certificat auto-signé), profil Spring `prod`.
+**Comptes utilisés :** comptes de test (administrateur, médecin, patients) avec un mot de passe temporaire communiqué séparément. Un compte `test.nginx@example.com` a servi aux essais d'API.
+
+Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) · ⚠ anomalie constatée
+
+## 1. Infrastructure et sécurité réseau
+
+| Réf. | Scénario | Résultat attendu | Résultat obtenu | Statut |
+|---|---|---|---|---|
+| I1 | `curl -I http://localhost:4200` | 301 vers `https://localhost:4443/` | 301, `Location: https://localhost:4443/` | ✅ |
+| I2 | `curl -k -I https://localhost:4443` | 200 avec les en-têtes de sécurité, chacun une seule fois | 200 ; `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, `Strict-Transport-Security` présents | ✅ |
+| I3 | Connexion via Nginx (`/api/auth/login`) | 200 | 200 | ✅ |
+| I4 | Connexion HTTPS depuis le navigateur | Pas d'erreur CORS ni CSP | Après correction (voir section 5), connexion et appels `/api` en 200 | ✅ |
+| I5 | Redémarrage complet (`docker compose restart`) | Les 4 conteneurs repartent | `sante_mysql` et `sante_ia` en `healthy`, `sante_backend` et `sante_frontend` en `Up` | ✅ |
+| I6 | Données conservées après redémarrage | Profil et risque du patient toujours affichés | | ⏳ |
+
+## 2. Authentification et contrôle d'accès
+
+| Réf. | Scénario | Résultat attendu | Résultat obtenu | Statut |
+|---|---|---|---|---|
+| A1 | Connexion administrateur, médecin, patient | Chaque rôle arrive sur son tableau de bord | Trois tableaux de bord affichés (captures) | ✅ |
+| A2 | Création d'un compte patient | Compte créé | Déclaré réalisé | ✅ |
+| A3 | Mauvais mot de passe | 401 ; échec tracé dans l'audit | Entrée `LOGIN_FAILED` « échec 1 sur 5 » visible dans le journal | ✅ |
+| A4 | Accès sans jeton à une route admin | 401 | | ⏳ (script R3) |
+| A5 | Patient sur une route admin | 403 | | ⏳ (script R4) |
+| A6 | Rotation du refresh token : ancien jeton rejoué | 200 puis 401 | Validé lors du Sprint 5 (tests PowerShell A à F) ; à rejouer | ⏳ (script R6) |
+| A7 | Verrouillage après 6 échecs consécutifs | 423 | Mécanisme couvert par 6 tests unitaires ; essai de bout en bout à rejouer | ⏳ (script R8) |
+| A8 | Limitation de débit (100 requêtes rapprochées) | 401 puis 429 | 20 réponses 401, puis 80 réponses 429 | ✅ |
+
+## 3. Fonctionnalités métier
+
+| Réf. | Scénario | Résultat attendu | Résultat obtenu | Statut |
+|---|---|---|---|---|
+| F1 | Patient : niveau de risque | Pourcentage, niveau et facteurs affichés | 84 %, « Risque élevé », facteurs en faveur : âge, glycémie | ✅ (voir anomalie N2) |
+| F2 | Patient : rapport PDF | PDF téléchargé avec profil, risque, mesures, mode de vie, conseils | PDF généré (2 pages) | ✅ (voir anomalie N1) |
+| F3 | Médecin : centre d'alertes | Alertes critiques et avertissements, bouton Acquitter | 11 alertes à traiter, dont au moins une critique | ✅ |
+| F4 | Médecin : rapport PDF d'un patient | Bouton PDF présent et téléchargement | Bouton présent ; téléchargement à confirmer | ⏳ |
+| F5 | Administrateur : statistiques | Utilisateurs, médecins, patients | 7 utilisateurs, 1 médecin, 5 patients | ✅ |
+| F6 | Administrateur : journal d'audit | Entrées `LOGIN`, `LOGOUT`, `LOGIN_FAILED` | 221 entrées ; actions visibles | ✅ |
+| F7 | Administrateur : filtres (action, période) avec pastilles | Tableau filtré, pastilles, compteur | Bouton « Filtres » et appels `stats`, `actions`, `audit-logs` en 200 ; capture avec pastilles à ajouter | ⏳ |
+
+## 4. Tests automatiques
+
+| Réf. | Suite | Résultat attendu | Résultat obtenu | Statut |
+|---|---|---|---|---|
+| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 40 tests, 0 échec | `Tests run: 40, Failures: 0, Errors: 0`, `BUILD SUCCESS` | ✅ |
+| T2 | Service IA : `python -m pytest tests -v` | 10 tests | | ⏳ |
+| T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | | ⏳ |
+| T4 | Script de recette PowerShell (R1 à R8) | 100 % `[OK]` | | ⏳ |
+
+## 5. Anomalies constatées pendant la recette
+
+| Réf. | Anomalie | Cause | Traitement | Statut |
+|---|---|---|---|---|
+| N1 | Le rapport PDF affiche un conseil « risque faible » alors que le risque est de 84 % | Le PDF liste tous les conseils enregistrés pour le patient, y compris ceux d'évaluations plus anciennes | Limite connue (README). Correction prévue : ne lister que les conseils de la dernière évaluation, avec un test unitaire | ⚠ ouverte |
+| N2 | L'explication SHAP indique que la glycémie « diminue le risque » (valeur de 1,50 g/L) alors que le conseil la signale élevée | Glycémie convertie en 3 catégories pour correspondre au jeu d'entraînement ; effet connu de ce jeu de données | Documentée comme limite connue ; à revoir avec un spécialiste | ⚠ ouverte |
+| N3 | Connexion en HTTPS : 403 « Invalid CORS request » | Nginx transmettait `Host` sans le port, et l'origine `https://localhost:4443` n'était pas autorisée | `proxy_set_header Host $http_host` dans `nginx.conf` et variable `APP_CORS_ALLOWED_ORIGINS` dans `docker-compose.yml` | ✅ corrigée |
+| N4 | Connexion impossible avec l'adresse Gmail | Le compte n'existait pas dans la base Docker | Compte administrateur réel : `admin@sante.tn` ; mot de passe réinitialisé | ✅ corrigée |
+| N5 | Un 400 « email et mot de passe obligatoires » lors d'un essai PowerShell | Variable réservée `$pwd` utilisée dans le script de test | Script de test corrigé (autre nom de variable) | ✅ corrigée |
+| N6 | `Permissions-Policy` supprimé par erreur lors de la réécriture de `nginx.conf` | Fichier réécrit sans cet en-tête | En-tête rétabli et vérifié par `curl -I` | ✅ corrigée |
+
+## 6. Conclusion
+
+Les points de sécurité et d'infrastructure sont validés : HTTPS, redirection, en-têtes, point d'entrée unique, limitation de débit, journal d'audit, 40 tests unitaires. Les scénarios restant à ⏳ demandent une capture ou une exécution de script, sans changement de code attendu. Les deux anomalies ouvertes (N1 et N2) concernent le contenu médical affiché ; elles doivent être corrigées ou expliquées explicitement avant toute utilisation autre que la démonstration académique.
+
+Rappel : le projet est un **prototype académique**. Les seuils, les conseils et le modèle n'ont pas été validés médicalement.

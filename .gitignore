@@ -6,3 +6,5 @@
 !docker-compose.yml
 !README.md
 !.env.example
+!docs/
+!docs/*.md
