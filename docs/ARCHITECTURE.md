@@ -94,7 +94,7 @@ Détails :
 | Inter-services | Clé d'API entre backend et service IA |
 | Données | Mots de passe BCrypt, compte MySQL dédié, secrets hors du code (`.env`) |
 | Traçabilité | Journal d'audit (connexions, échecs, actions sensibles, adresse IP) consultable par l'administrateur |
-| Qualité | 40 tests unitaires backend, 10 tests IA, intégration continue |
+| Qualité | 48 tests unitaires backend, 10 tests IA, intégration continue |
 
 Note sur l'adresse IP : derrière Nginx, le backend lit l'IP du visiteur grâce aux en-têtes `X-Forwarded-For`. En local avec Docker Desktop, l'adresse affichée est souvent celle de la passerelle (`172.18.0.1`) : c'est normal.
 

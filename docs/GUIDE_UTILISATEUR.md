@@ -43,7 +43,7 @@ Le tableau de bord médecin comprend :
 - **Prédiction** : lancer l'évaluation du risque d'un patient (le résultat est enregistré et expliqué par les cinq facteurs les plus influents).
 - **Rapport** : le bouton **PDF** de chaque ligne télécharge le rapport du patient. Il se trouve dans la dernière colonne du tableau : réduisez le zoom du navigateur (`Ctrl` + `-`) si la colonne est cachée.
 
-Conseil : relancez la prédiction après de nouvelles mesures importantes, afin que le niveau de risque et les conseils reflètent la situation actuelle.
+Conseil : relancez la prédiction après de nouvelles mesures importantes ou une modification du mode de vie du patient. Le niveau de risque, les facteurs et les conseils (recalculés à chaque prédiction) reflètent alors la situation actuelle.
 
 ## 4. Espace administrateur
 
@@ -65,6 +65,5 @@ Astuce : filtrer sur l'action `LOGIN_FAILED` permet de repérer des tentatives d
 |---|---|
 | Le navigateur affiche « Connexion non sécurisée » | En local, le certificat est auto-signé : continuez via « Paramètres avancés ». En production, un certificat reconnu est installé. |
 | J'ai oublié mon mot de passe | La réinitialisation par email n'existe pas encore : contactez l'administrateur. |
-| Mon rapport PDF contient un conseil qui ne correspond pas à mon risque actuel | Le PDF peut lister des conseils d'évaluations plus anciennes (limite connue). Demandez à votre médecin de relancer la prédiction. |
 | L'explication indique que ma glycémie « joue en ma faveur » alors qu'elle est élevée | Limite connue du modèle (voir README, « Limites connues »). Fiez-vous aux alertes et à l'avis de votre médecin. |
 | Une page semble ancienne | Rechargez en forçant : `Ctrl+F5`. |

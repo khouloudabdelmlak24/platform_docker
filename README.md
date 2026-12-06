@@ -77,11 +77,11 @@ Le premier démarrage crée un schéma vide : aucun compte n'existe. La créatio
 
 | Suite | Commande | Résultat attendu |
 |---|---|---|
-| Backend (Java) | `.\mvnw.cmd test "-Dtest=*Test"` (dossier `platform`) | 40 tests, 0 échec |
+| Backend (Java) | `.\mvnw.cmd test "-Dtest=*Test"` (dossier `platform`) | 48 tests, 0 échec |
 | Service IA (Python) | `python -m pytest tests -v` (dossier `ia_service`) | 10 tests |
 | Intégration continue | GitHub Actions sur `platform` et `platform_frontend` | vert |
 
-Les 40 tests backend : règles d'alerte (12), moteur de recommandations (7), requêtes d'audit (5), connexion et verrouillage (6), jetons de renouvellement (5), limitation de débit (4), purge des jetons expirés (1).
+Les 48 tests backend : règles d'alerte (12), moteur de recommandations (7), requêtes d'audit (5), connexion et verrouillage (6), jetons de renouvellement (5), limitation de débit (4), purge des jetons expirés (1), conversion du mode de vie pour le modèle (8).
 
 ## Modèle de machine learning
 
@@ -97,8 +97,8 @@ Les 40 tests backend : règles d'alerte (12), moteur de recommandations (7), req
 - **Seuils non validés médicalement** : 0,30 et 0,60 (niveaux de risque), seuils d'alerte et conseils du moteur de recommandations sont des choix de développement.
 - **Données d'entraînement** : jeu public, pas de validation sur une population tunisienne ; le modèle peut mal généraliser.
 - **Cholestérol et glycémie** : les valeurs en g/L sont converties en 3 catégories par seuils (cholestérol 2,0 et 2,4 ; glycémie 1,10 et 1,26), une approximation de l'échelle du jeu d'entraînement. Conséquence observée : l'explication SHAP peut indiquer qu'une glycémie élevée « diminue le risque » alors que le conseil la signale comme élevée. C'est un effet connu de ce jeu de données, pas une erreur de saisie.
-- **Rapport PDF et conseils** : le PDF liste les conseils enregistrés pour le patient, y compris ceux issus d'évaluations plus anciennes. Un conseil du type « risque faible » peut donc apparaître à côté d'un risque actuel élevé tant que les conseils ne sont pas recalculés. Correction prévue : ne lister que les conseils de la dernière évaluation.
-- **Valeurs par défaut** : quand le mode de vie n'est pas renseigné, le service suppose non-fumeur, pas d'alcool, activité physique, glycémie normale.
+- **Valeurs par défaut** : quand le mode de vie n'est pas renseigné (ou qu'une valeur d'alcool n'est pas reconnue), le service IA suppose non-fumeur, pas d'alcool, activité physique, glycémie normale. Le mode de vie saisi par le patient est transmis au modèle (tabac 0/1, alcool régulier ou quotidien = 1, activité faible = 0) ; il faut **relancer la prédiction** après l'avoir modifié.
+- **Conseils** : ils sont recalculés après chaque prédiction ; après une nouvelle mesure ou une modification du mode de vie, ils suivent la dernière évaluation jusqu'à la prédiction suivante.
 - **Certificat HTTPS** auto-signé en local : à remplacer par un certificat Let's Encrypt en production.
 - **Limitation de débit** en mémoire : elle s'applique par instance du backend (pas de partage entre plusieurs instances).
 - **CSP** : `'unsafe-inline'` est encore autorisé pour les scripts et styles.

@@ -34,8 +34,8 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 | Réf. | Scénario | Résultat attendu | Résultat obtenu | Statut |
 |---|---|---|---|---|
-| F1 | Patient : niveau de risque | Pourcentage, niveau et facteurs affichés | 84 %, « Risque élevé », facteurs en faveur : âge, glycémie | ✅ (voir anomalie N2) |
-| F2 | Patient : rapport PDF | PDF téléchargé avec profil, risque, mesures, mode de vie, conseils | PDF généré (2 pages) | ✅ (voir anomalie N1) |
+| F1 | Patient : niveau de risque | Pourcentage, niveau et facteurs affichés | 84 %, « Risque élevé » (avant correction N7) ; 71 %, « Risque élevé » après correction | ✅ (voir anomalie N2) |
+| F2 | Patient : rapport PDF | PDF téléchargé avec profil, risque, mesures, mode de vie, conseils | PDF généré (2 pages), conseils cohérents avec le risque après correction N1 | ✅ |
 | F3 | Médecin : centre d'alertes | Alertes critiques et avertissements, bouton Acquitter | 11 alertes à traiter, dont au moins une critique | ✅ |
 | F4 | Médecin : rapport PDF d'un patient | Bouton PDF présent et téléchargement | Bouton présent ; téléchargement à confirmer | ⏳ |
 | F5 | Administrateur : statistiques | Utilisateurs, médecins, patients | 7 utilisateurs, 1 médecin, 5 patients | ✅ |
@@ -46,7 +46,7 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 | Réf. | Suite | Résultat attendu | Résultat obtenu | Statut |
 |---|---|---|---|---|
-| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 40 tests, 0 échec | `Tests run: 40, Failures: 0, Errors: 0`, `BUILD SUCCESS` | ✅ |
+| T1 | Backend : `.\mvnw.cmd test "-Dtest=*Test"` | 48 tests, 0 échec | 40 tests validés avant les corrections N1 et N7 ; 48 attendus avec `LifestyleMapperTest` | ✅ pour 40, ⏳ pour 48 |
 | T2 | Service IA : `python -m pytest tests -v` | 10 tests | | ⏳ |
 | T3 | GitHub Actions (`platform`, `platform_frontend`) | Vert | | ⏳ |
 | T4 | Script de recette PowerShell (R1 à R8) | 100 % `[OK]` | | ⏳ |
@@ -55,15 +55,16 @@ Légende : ✅ validé · ⏳ à compléter (capture ou résultat à ajouter) ·
 
 | Réf. | Anomalie | Cause | Traitement | Statut |
 |---|---|---|---|---|
-| N1 | Le rapport PDF affiche un conseil « risque faible » alors que le risque est de 84 % | Le PDF liste tous les conseils enregistrés pour le patient, y compris ceux d'évaluations plus anciennes | Limite connue (README). Correction prévue : ne lister que les conseils de la dernière évaluation, avec un test unitaire | ⚠ ouverte |
+| N1 | Le rapport PDF affichait un conseil « risque faible » alors que le risque était de 84 % | Les conseils n'étaient recalculés que sur demande ; après une prédiction, les anciens restaient en base et le PDF les lisait | `runPrediction` appelle maintenant `regenerate` : les conseils suivent toujours la dernière évaluation. Vérifié : le PDF indique « risque élevé : prenez rendez-vous avec votre médecin » | ✅ corrigée |
 | N2 | L'explication SHAP indique que la glycémie « diminue le risque » (valeur de 1,50 g/L) alors que le conseil la signale élevée | Glycémie convertie en 3 catégories pour correspondre au jeu d'entraînement ; effet connu de ce jeu de données | Documentée comme limite connue ; à revoir avec un spécialiste | ⚠ ouverte |
 | N3 | Connexion en HTTPS : 403 « Invalid CORS request » | Nginx transmettait `Host` sans le port, et l'origine `https://localhost:4443` n'était pas autorisée | `proxy_set_header Host $http_host` dans `nginx.conf` et variable `APP_CORS_ALLOWED_ORIGINS` dans `docker-compose.yml` | ✅ corrigée |
 | N4 | Connexion impossible avec l'adresse Gmail | Le compte n'existait pas dans la base Docker | Compte administrateur réel : `admin@sante.tn` ; mot de passe réinitialisé | ✅ corrigée |
 | N5 | Un 400 « email et mot de passe obligatoires » lors d'un essai PowerShell | Variable réservée `$pwd` utilisée dans le script de test | Script de test corrigé (autre nom de variable) | ✅ corrigée |
 | N6 | `Permissions-Policy` supprimé par erreur lors de la réécriture de `nginx.conf` | Fichier réécrit sans cet en-tête | En-tête rétabli et vérifié par `curl -I` | ✅ corrigée |
+| N7 | Le mode de vie du patient (tabac, alcool, activité physique) n'était pas transmis au modèle | Le `PredictRequest` ne renseignait pas ces trois champs ; le service IA appliquait ses valeurs par défaut | Nouvelle classe `LifestyleMapper` (8 tests) et branchement dans `RiskAssessmentService`. Vérifié : le score de Sami passe de 65 % à 71 % et « Activité physique : augmente le risque » apparaît parmi les facteurs | ✅ corrigée |
 
 ## 6. Conclusion
 
-Les points de sécurité et d'infrastructure sont validés : HTTPS, redirection, en-têtes, point d'entrée unique, limitation de débit, journal d'audit, 40 tests unitaires. Les scénarios restant à ⏳ demandent une capture ou une exécution de script, sans changement de code attendu. Les deux anomalies ouvertes (N1 et N2) concernent le contenu médical affiché ; elles doivent être corrigées ou expliquées explicitement avant toute utilisation autre que la démonstration académique.
+Les points de sécurité et d'infrastructure sont validés : HTTPS, redirection, en-têtes, point d'entrée unique, limitation de débit, journal d'audit, tests unitaires (40 validés, 48 attendus après les dernières corrections). Les scénarios restant à ⏳ demandent une capture ou une exécution de script, sans changement de code attendu. Les anomalies N1 (conseils périmés dans le PDF) et N7 (mode de vie non transmis au modèle) ont été corrigées. Reste ouverte l'anomalie N2 (explication SHAP de la glycémie), qui relève du jeu de données d'entraînement : elle est documentée comme limite connue et doit être expliquée explicitement avant toute utilisation autre que la démonstration académique.
 
 Rappel : le projet est un **prototype académique**. Les seuils, les conseils et le modèle n'ont pas été validés médicalement.
